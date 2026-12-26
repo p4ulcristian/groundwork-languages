@@ -42,6 +42,16 @@
   (is (= "orders.cart/nowhere" (languages/make-text texts "de" :orders.cart/nowhere {})) "missing everywhere: the key's name")
   (is (= "Small (<30cm)" (languages/make-text texts "en" :sizes/small {})) "a < is text, as on the server"))
 
+(deftest a-message-without-arguments-is-its-own-text
+  (let [text (fn [message] (languages/make-text {:fallback-language "en" :catalogs {"en" {"a/one" message}}} "en" :a/one {}))]
+    (doseq [[message shown] {"Don't fold it" "Don't fold it"
+                             "100% # of <b>it</b>" "100% # of <b>it</b>"
+                             "It''s cured" "It's cured"
+                             "'{'one'}'" "{one}"
+                             "'<'b" "<b"
+                             "" ""}]
+      (is (= shown (text message)) message))))
+
 (deftest a-reasons-data-are-its-texts-arguments
   (is (= "Try again in 1500 ms." (languages/make-text {:fallback-language "en" :catalogs {"en" {"groundwork-bridge/too-many" "Try again in {retry_after_ms} ms."}}}
                                                       "en" :groundwork-bridge/too-many {:retry-after-ms 1500}))

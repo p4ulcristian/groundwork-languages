@@ -33,11 +33,21 @@
         (swap! formats assoc [language message] made)
         made)))
 
+(defn- plain?
+  "Whether a message is its own text, whatever the arguments: no argument
+   in it, and no quote ICU would take away ('' is one ', and a ' before a
+   { } < or > quotes it). Most are, and a formatter of each cost a slow
+   phone's start more than drawing them."
+  [message]
+  (not (re-find #"[{}]|'['<>]" message)))
+
 (defn make-text
   "The key's message in the language, its ICU arguments filled in from
    args ({:count 3}, {} for none); in the fallback language when the
    language's catalog lacks it; the key's name when neither has it."
   [texts language message-key args]
   (if-let [{:keys [message] found-in :language} (texts/find-message texts language message-key)]
-    (.format (make-format found-in message) (clj->js (texts/turn-args-into-names args)))
+    (if (plain? message)
+      message
+      (.format (make-format found-in message) (clj->js (texts/turn-args-into-names args))))
     (texts/turn-key-into-catalog-key message-key)))
